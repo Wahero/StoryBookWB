@@ -32,6 +32,23 @@ if not defined SB_LLM_API_KEY if exist "..\.sb-llm-key" for /f "usebackq delims=
 if not defined SB_LLM_BASE_URL set "SB_LLM_BASE_URL=https://api.deepseek.com/v1"
 if not defined SB_LLM_MODEL set "SB_LLM_MODEL=deepseek-flash"
 
+REM Optional: MiniMax key for image + Cantonese voice (.sb-image-key, same places as above).
+REM It goes into SB_IMAGE_API_KEY / MINIMAX_API_KEY, both read by the adapters.
+if not defined SB_IMAGE_API_KEY if exist ".sb-image-key" for /f "usebackq delims=" %%k in (".sb-image-key") do set "SB_IMAGE_API_KEY=%%k"
+if not defined SB_IMAGE_API_KEY if exist "..\.sb-image-key" for /f "usebackq delims=" %%k in ("..\.sb-image-key") do set "SB_IMAGE_API_KEY=%%k"
+if not defined MINIMAX_API_KEY if defined SB_IMAGE_API_KEY set "MINIMAX_API_KEY=%SB_IMAGE_API_KEY%"
+
+REM Keep CLI dependencies (edge-tts etc.) in one persistent folder, so the
+REM installed edge-tts stays new enough (old ones get 403 from Bing).
+if not defined SB_DEPS set "SB_DEPS=%USERPROFILE%\.cache\storybook-studio"
+
+REM The skill CLI lives in the sibling plugin folder or inside this workbench.
+REM Point SB_CLI at it so sb.mjs finds the real CLI (not the mock fallback).
+if not defined SB_CLI (
+  if exist "..\plugin-storybook-studio\skills\storybook-studio\scripts\sb.mjs" set "SB_CLI=..\plugin-storybook-studio\skills\storybook-studio\scripts\sb.mjs"
+  if not defined SB_CLI if exist "skills\storybook-studio\scripts\sb.mjs" set "SB_CLI=skills\storybook-studio\scripts\sb.mjs"
+)
+
 echo [3/5] Install front-end deps (only if missing)...
 if not exist "node_modules\.bin\vite.cmd" (
   call npm install

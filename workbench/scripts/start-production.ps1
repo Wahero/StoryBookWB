@@ -35,6 +35,25 @@ if ($env:SB_LLM_API_KEY) {
   Write-Host ("[i] 写稿后端：{0}（页面按「写稿」会直接出稿并落盘）" -f $env:SB_LLM_MODEL)
 }
 
+# 可选：MiniMax key（出图 + 粤语配音），同 .sb-llm-key 一样两处都搵
+if (-not $env:SB_IMAGE_API_KEY) {
+  $kf = Join-Path $root '.sb-image-key'
+  if (-not (Test-Path $kf)) { $kf = Join-Path (Split-Path -Parent $root) '.sb-image-key' }
+  if (Test-Path $kf) { $env:SB_IMAGE_API_KEY = (Get-Content $kf -Raw).Trim() }
+}
+if ($env:SB_IMAGE_API_KEY -and -not $env:MINIMAX_API_KEY) { $env:MINIMAX_API_KEY = $env:SB_IMAGE_API_KEY }
+if ($env:SB_IMAGE_API_KEY) { Write-Host '[i] 出图/配音后端：MiniMax（SB_IMAGE_API_KEY）' }
+
+# CLI 依赖（edge-tts 等）放同一个持久目录，装的版本才不会太旧被 Bing 403
+if (-not $env:SB_DEPS) { $env:SB_DEPS = Join-Path $HOME '.cache\storybook-studio' }
+
+# 指住真正嘅技能 CLI（唔系 mock 回落）
+if (-not $env:SB_CLI) {
+  $c = Join-Path (Split-Path -Parent $root) 'plugin-storybook-studio\skills\storybook-studio\scripts\sb.mjs'
+  if (-not (Test-Path $c)) { $c = Join-Path $root 'skills\storybook-studio\scripts\sb.mjs' }
+  if (Test-Path $c) { $env:SB_CLI = $c }
+}
+
 Write-Host '[2/5] 装前端依赖...'
 if (-not (Test-Path 'node_modules\.bin\vite.cmd')) {
   npm install

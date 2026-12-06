@@ -709,8 +709,29 @@ function pythonPaths() {
   }
   return p;
 }
+/** edge-tts 7.0 以前嘅版本会被 Bing 端 403（缺 DRM token），要 7.1+ 先通。 */
+const EDGE_TTS_MIN = '7.1.0';
+
+function edgeTtsVersion(cmd, prefix, env) {
+  try {
+    const r = spawnSync(cmd, prefix.concat(['-m', 'edge_tts', '--version']), { encoding: 'utf8', env: env });
+    if (r.status !== 0) return '';
+    const m = String(r.stdout || '').match(/(\d+\.\d+\.\d+)/);
+    return m ? m[1] : '';
+  } catch (e) { return ''; }
+}
+
+function versionLt(v, min) {
+  if (!v) return false;
+  const a = v.split('.').map((x) => parseInt(x, 10) || 0);
+  const b = min.split('.').map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < 3; i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0);
+  }
+  return false;
+}
+
 function detectEdgeTts() {
-  if (has('edge-tts')) return { cmd: 'edge-tts', prefix: [], env: null };
   const env = Object.assign({}, process.env);
   const pyp = pythonPaths().filter(Boolean);
   if (pyp.length) env.PYTHONPATH = pyp.join(path.delimiter) + (process.env.PYTHONPATH ? path.delimiter + process.env.PYTHONPATH : '');
@@ -719,17 +740,32 @@ function detectEdgeTts() {
     path.join(DEPS, 'python', 'Scripts', 'edge-tts.exe'),// Windows：pip --target 的脚本目录
     path.join(DEPS, 'python', 'Scripts', 'edge-tts')
   ];
-  for (const b of sbBins) if (fs.existsSync(b)) return { cmd: b, prefix: [], env: env };
+  // SB_DEPS 优先：doctor --install 装嘅係独立环境，永远系新版本
+  for (const b of sbBins) {
+    if (!fs.existsSync(b)) continue;
+    const v = edgeTtsVersion(b, [], env);
+    if (v && !versionLt(v, EDGE_TTS_MIN)) return { cmd: b, prefix: [], env: env };
+  }
+  if (has('edge-tts')) {
+    const v = edgeTtsVersion('edge-tts', [], env);
+    if (!v || !versionLt(v, EDGE_TTS_MIN)) return { cmd: 'edge-tts', prefix: [], env: null };
+  }
   const userBins = [
     path.join(os.homedir(), '.local', 'bin', 'edge-tts'),
     path.join(os.homedir(), 'AppData', 'Roaming', 'Python', 'Python313', 'Scripts', 'edge-tts.exe')
   ];
-  for (const b of userBins) if (fs.existsSync(b)) return { cmd: b, prefix: [], env: env };
+  for (const b of userBins) {
+    if (!fs.existsSync(b)) continue;
+    const v = edgeTtsVersion(b, [], env);
+    if (v && !versionLt(v, EDGE_TTS_MIN)) return { cmd: b, prefix: [], env: env };
+  }
   // 退而求其次：用解释器跑模块（Windows 常见的是 python / py -3）
   const probes = [['python3', []], ['python', []], ['py', ['-3']]];
   for (const [cmd, extra] of probes) {
     const probe = spawnSync(cmd, extra.concat(['-m', 'edge_tts', '--help']), { encoding: 'utf8', env: env });
-    if (probe.status === 0) return { cmd: cmd, prefix: extra.concat(['-m', 'edge_tts']), env: env };
+    if (probe.status !== 0) continue;
+    const v = edgeTtsVersion(cmd, extra, env);
+    if (!v || !versionLt(v, EDGE_TTS_MIN)) return { cmd: cmd, prefix: extra.concat(['-m', 'edge_tts']), env: env };
   }
   return null;
 }
@@ -1320,6 +1356,7 @@ function cmdDoctor(o) {
   rep.pinyin = eng ? eng.name : null;
   const runner = detectEdgeTts();
   rep.edgeTts = runner ? (runner.prefix.length ? runner.cmd + ' ' + runner.prefix.join(' ') : runner.cmd) : null;
+  rep.edgeTtsVersion = runner ? edgeTtsVersion(runner.cmd, runner.prefix, runner.env) : '';
 
   if (o.install) {
     const need = [];
@@ -1336,22 +1373,68 @@ function cmdDoctor(o) {
       const r = spawnSync(IS_WIN ? 'npm.cmd' : 'npm', ['install', ...need, '--no-audit', '--no-fund'], { cwd: DEPS, encoding: 'utf8' });
       rep.install = r.status === 0 ? 'ok: ' + need.join(', ') : 'npm 失败: ' + String(r.stderr || '').slice(-300);
     } else rep.install = '无需安装';
-    if (!rep.edgeTts) {
+    // edge-tts：缺失要装，过时（<7.1）也要装 —— 旧版会被 Bing 端 403
+    const edgeOutdated = rep.edgeTtsVersion && versionLt(rep.edgeTtsVersion, EDGE_TTS_MIN);
+    if (!rep.edgeTts || edgeOutdated) {
       // 装进 SB_DEPS/python：跟着工作区走，持久且不污染系统目录（/usr/local 会被环境清理掉）
+      // 用 venv（--target 装不进依赖解析，会缺包），Windows 上探测 python / py -3
       const pyDir = path.join(DEPS, 'python');
       const mirror = ['-i', 'https://mirrors.aliyun.com/pypi/simple/', '--trusted-host', 'mirrors.aliyun.com'];
-      const tries = [
-        ['-m', 'pip', 'install'].concat(mirror, ['--target', pyDir, 'edge-tts', '-q']),
-        ['-m', 'pip', 'install', '--target', pyDir, 'edge-tts', '-q'],
-        ['-m', 'pip', 'install'].concat(mirror, ['--user', 'edge-tts', '-q']),
-        ['-m', 'pip', 'install', '--user', 'edge-tts', '-q'],
-        ['-m', 'pip', 'install', 'edge-tts', '-q']
-      ];
+      const pyProbes = [['python3', []], ['python', []], ['py', ['-3']]];
+      const tries = [];
+      for (const [cmd, extra] of pyProbes) {
+        tries.push({ cmd: cmd, extra: extra, args: ['-m', 'venv', pyDir] });
+      }
       let last = '';
-      for (const args of tries) {
-        const r = spawnSync('python3', args, { encoding: 'utf8' });
-        if (r.status === 0) { rep.installEdgeTts = 'ok → ' + (args.indexOf('--target') >= 0 ? pyDir : '系统/用户 site'); break; }
+      let venvOk = false;
+      for (const t of tries) {
+        if (fs.existsSync(path.join(pyDir, 'Scripts', 'python.exe')) || fs.existsSync(path.join(pyDir, 'bin', 'python3'))) { venvOk = true; break; }
+        const r = spawnSync(t.cmd, t.extra.concat(t.args), { encoding: 'utf8' });
+        if (r.status === 0) { venvOk = true; break; }
         last = String(r.stderr || '').slice(-200);
+      }
+      const vpy = fs.existsSync(path.join(pyDir, 'Scripts', 'python.exe'))
+        ? path.join(pyDir, 'Scripts', 'python.exe')
+        : path.join(pyDir, 'bin', 'python3');
+      if (venvOk && fs.existsSync(vpy)) {
+        const pipTries = [
+          ['-m', 'pip', 'install'].concat(mirror, ['--upgrade', 'edge-tts', '-q']),
+          ['-m', 'pip', 'install', '--upgrade', 'edge-tts', '-q']
+        ];
+        for (const args of pipTries) {
+          const r = spawnSync(vpy, args, { encoding: 'utf8' });
+          if (r.status === 0) { rep.installEdgeTts = 'ok → ' + pyDir; venvOk = 'installed'; break; }
+          last = String(r.stderr || '').slice(-200);
+        }
+      }
+      if (venvOk !== 'installed') {
+        // 退路：--target 装到 SB_DEPS/python（Windows 用 Scripts 子目录）
+        const targetTries = [
+          ['-m', 'pip', 'install'].concat(mirror, ['--target', pyDir, 'edge-tts', '-q']),
+          ['-m', 'pip', 'install', '--target', pyDir, 'edge-tts', '-q']
+        ];
+        for (const args of targetTries) {
+          for (const [cmd, extra] of pyProbes) {
+            const r = spawnSync(cmd, extra.concat(args), { encoding: 'utf8' });
+            if (r.status === 0) { rep.installEdgeTts = 'ok → ' + pyDir; venvOk = 'installed'; break; }
+            last = String(r.stderr || '').slice(-200);
+          }
+          if (venvOk === 'installed') break;
+        }
+      }
+      if (venvOk !== 'installed') {
+        for (const args of [
+          ['-m', 'pip', 'install'].concat(mirror, ['--user', 'edge-tts', '-q']),
+          ['-m', 'pip', 'install', '--user', 'edge-tts', '-q'],
+          ['-m', 'pip', 'install', 'edge-tts', '-q']
+        ]) {
+          for (const [cmd, extra] of pyProbes) {
+            const r = spawnSync(cmd, extra.concat(args), { encoding: 'utf8' });
+            if (r.status === 0) { rep.installEdgeTts = 'ok → 系统/用户 site'; venvOk = 'installed'; break; }
+            last = String(r.stderr || '').slice(-200);
+          }
+          if (venvOk === 'installed') break;
+        }
       }
       if (!rep.installEdgeTts) rep.installEdgeTts = 'pip 失败（可改用任意 TTS 后端落盘 NN.mp3 后跑 sb.mjs sync）: ' + last;
     }

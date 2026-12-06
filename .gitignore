@@ -15,6 +15,9 @@ logs/
 # LLM 出稿用嘅 key（放喺專案根目錄，sidecar 讀取）
 .sb-llm-key
 .sb-llm-key.*
+# MiniMax 出圖／粵語配音用嘅 key（同一把 key 兩邊共用）
+.sb-image-key
+.sb-image-key.*
 *.key
 .env
 .env.*
