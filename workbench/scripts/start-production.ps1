@@ -21,8 +21,12 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
 }
 
 # 可选：把写稿后端的 key 放在 .sb-llm-key（一行）-> sidecar 自己写稿，唔使插件接单
+# key 放喺 workbench/ 入面或上一層（仓库根目录）都得，两处都搵
 if (-not $env:SB_LLM_API_KEY) {
   $kf = Join-Path $root '.sb-llm-key'
+  if (-not (Test-Path $kf)) {
+    $kf = Join-Path (Split-Path -Parent $root) '.sb-llm-key'
+  }
   if (Test-Path $kf) { $env:SB_LLM_API_KEY = (Get-Content $kf -Raw).Trim() }
 }
 if ($env:SB_LLM_API_KEY) {
