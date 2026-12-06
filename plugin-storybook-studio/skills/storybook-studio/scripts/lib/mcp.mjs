@@ -22,9 +22,44 @@ import { AGE_BANDS } from './options.mjs';
 
 const SB = path.join(SKILL_DIR, 'sb.mjs');
 /*
- * 目录解析：环境变量优先；否则从技能目录向上找工作台的 .workbench-data / .storybook-studio。
- * 插件装在 <workbench>/plugins/storybook-studio/ 时会自动命中，唔使手填路径。
+ * 目录解析（优先级从高到低）：
+ *   1. 环境变量 SB_JOBS_DIR / SB_PROJECTS_DIR —— 可以是绝对路径，也可以是相对路径
+ *      （相对路径以插件目录 skills/storybook-studio 为基准解析）。
+ *   2. 向本机 sidecar 探测（插件装在别处时，靠它问清队列与项目目录，免手填路径）。
+ *   3. 从技能目录向上找工作台的 .workbench-data / .storybook-studio
+ *      （插件装在 <workbench>/plugins/storybook-studio/ 时会自动命中）。
+ *   4. 兜底 ~/.storybook-studio。
  */
+const SKILL_ROOT = path.resolve(SKILL_DIR, '..');
+/** 插件包根目录：<plugin>/skills/storybook-studio/scripts -> <plugin> */
+const PLUGIN_ROOT = path.resolve(SKILL_DIR, '..', '..', '..');
+
+/** 把配置值解析成绝对路径：绝对路径原样用，相对路径以技能目录为基准。 */
+function resolveConfigured(value) {
+  const v = String(value == null ? '' : value).trim();
+  if (!v) return '';
+  if (path.isAbsolute(v)) return path.normalize(v);
+  return path.resolve(SKILL_ROOT, v);
+}
+
+/**
+ * 找同级的 workbench 数据目录：插件包放在 <X>/plugin-storybook-studio 或 <X>/plugins/<name> 时，
+ * 往上是 <X>，睇下 <X>/workbench/.workbench-data 在唔在。
+ */
+function findSiblingWorkbenchData() {
+  let dir = SKILL_ROOT;
+  for (let i = 0; i < 6; i++) {
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    for (const rel of ['workbench/.workbench-data', 'workbench/.storybook-studio']) {
+      const cand = path.join(parent, rel.replace(/\//g, path.sep));
+      if (fs.existsSync(cand)) return cand;
+    }
+    dir = parent;
+  }
+  return '';
+}
+
 function findDataDir() {
   let dir = SKILL_DIR;
   for (let i = 0; i < 8; i++) {
@@ -36,12 +71,15 @@ function findDataDir() {
     if (up === dir) break;
     dir = up;
   }
+  const sibling = findSiblingWorkbenchData();
+  if (sibling) return sibling;
   return path.join(os.homedir(), '.storybook-studio');
 }
 
 /* 探测本机 sidecar：插件装在别处时，靠它问清队列与项目目录（免手填路径） */
 let probedJobsDir = '';
 let probedProjectsDir = '';
+let probeTimer = null;
 
 async function probeSidecar() {
   if (probedJobsDir) return;
@@ -57,14 +95,33 @@ async function probeSidecar() {
   }
 }
 
+/**
+ * sidecar 可能比 MCP server 迟启动（或中途重开），
+ * 所以喺未探测到之前每 5 秒再问一次，探测到就停。
+ */
+function startProbeRetry() {
+  if (probeTimer) return;
+  probeTimer = setInterval(() => {
+    if (probedJobsDir) {
+      clearInterval(probeTimer);
+      probeTimer = null;
+      return;
+    }
+    void probeSidecar();
+  }, 5000);
+  if (typeof probeTimer.unref === 'function') probeTimer.unref();
+}
+
 function jobsDir() {
-  if (process.env.SB_JOBS_DIR) return process.env.SB_JOBS_DIR;
+  const configured = resolveConfigured(process.env.SB_JOBS_DIR);
+  if (configured) return configured;
   if (probedJobsDir) return probedJobsDir;
   return path.join(findDataDir(), 'jobs');
 }
 
 function projectsDir() {
-  if (process.env.SB_PROJECTS_DIR) return process.env.SB_PROJECTS_DIR;
+  const configured = resolveConfigured(process.env.SB_PROJECTS_DIR);
+  if (configured) return configured;
   if (probedProjectsDir) return probedProjectsDir;
   const d = path.join(findDataDir(), 'projects');
   return fs.existsSync(d) ? d : '';
@@ -493,7 +550,7 @@ const TOOLS = [
       const a = args || {};
       const msg = String(a.message == null ? '' : a.message).replace(/[\r\n]+/g, ' ');
       if (!msg.trim()) return { ok: true, skipped: true };
-      const dir = path.join(SKILL_DIR, '..', '..', '..', 'logs');
+      const dir = path.join(PLUGIN_ROOT, 'logs');
       const file = path.join(dir, 'extension.log');
       try {
         await fsp.mkdir(dir, { recursive: true });
@@ -669,6 +726,7 @@ export function serveHttp(port, host) {
 export async function cmdServe(o) {
   const opt = o || {};
   await probeSidecar();
+  startProbeRetry();
   const port = opt.http !== undefined && opt.http !== true ? Number(opt.http) : (opt.port !== undefined && opt.port !== true ? Number(opt.port) : 0);
   if (port) {
     serveHttp(port, typeof opt.host === 'string' ? opt.host : '127.0.0.1');

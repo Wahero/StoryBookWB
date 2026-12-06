@@ -12,8 +12,8 @@
       "description": "绘本工作台：写稿任务队列 + 流水线工具（claim / submit / check）",
       "timeout": 30000,
       "env": {
-        "SB_JOBS_DIR": "D:\\AI\\@project\\StoryBookWB\\workbench\\.workbench-data\\jobs",
-        "SB_PROJECTS_DIR": "D:\\AI\\@project\\StoryBookWB\\workbench\\.workbench-data\\projects"
+        "SB_JOBS_DIR": "",
+        "SB_PROJECTS_DIR": ""
       }
     }
   }
