@@ -1,7 +1,7 @@
 # HANDOFF · 绘本工作台（storybook-studio）
 
 > 这份是**云端沙箱**做出来的全部成果的交接文档。带到本地会话（或新会话）照着做即可继续。
-> 最后更新：2026-12-06 20:40（云端）
+> 最后更新：2026-12-06 21:40（本地接手后修订：见 §3.2「本地接手后的变化」）
 
 ---
 
@@ -131,6 +131,62 @@
 - **平台额度仍未开通**：平台生图返 402（需 ≥100 credits **购买额度**；签到免费额度不可用于生图）→ 出图改用自备 MiniMax key
 - **插件扩展在本机未跑起来**：logs/extension.log 无内容 → MCode 未加载插件 hooks（原因待查：可能需开发者模式 / 本地开发式安装）。**主线改用 .sb-llm-key 路线，不依赖插件。**
 
+### 3.2 本地接手后的变化（2026-12-06 19:00–21:40，本地会话修订）
+
+云端 §3 描述的是**云端沙箱**的事实。本地接手后有这些变化，继续做时以本节为准：
+
+**① 仓库已建立并推送**：`https://github.com/Wahero/StoryBookWB`（公开仓库，main 分支）。
+本地目录 `D:\AI\@project\StoryBookWB` 已 `git init`，工作区与远端同步。
+
+**② 写稿主线的「插件扩展跑不起来」问题已不是阻塞项**：
+云端记录「插件扩展在本机未跑起来 → 主线改用 .sb-llm-key 路线」。本地实测：
+`.sb-llm-key` 路线**完全通**（见 ③），插件扩展也**已能跑**（本地 MCode 已加载本地插件，
+扩展日志有内容）。两条路都通，主线仍建议走 `.sb-llm-key`（更短、更少依赖）。
+
+**③ 写稿已实测跑通（本地）**：
+`.sb-llm-key` → sidecar 注入 `SB_LLM_API_KEY` → 页面按「写稿」→ 直接出稿落盘 → 自动跑门禁。
+实测 4 页国语稿约 10 秒，`mode=api`（不是队列）。**之前「按写稿只显示已入队」是 bug，已修**（见 ⑥）。
+
+**④ 插件路径不再写死本机绝对路径**：
+`storybook-studio.mcp.json` 的 `SB_JOBS_DIR` / `SB_PROJECTS_DIR` 已清空。目录解析改为三自动发现：
+① 环境变量（支持**相对路径**，以技能目录为基准）→ ② 向本机 sidecar 探测（带 5 秒重试，
+sidecar 迟启动也能找到）→ ③ 从技能目录向上找 `.workbench-data` / `.storybook-studio`，
+另加「同级 workbench」自动发现。插件装在 `~/.minimax/plugins/`（与 workbench 不同树）也能正确定位。
+
+**⑤ edge-tts 版本问题已修（本地）**：
+云端环境 edge-tts 7.2.7 会被 Bing 端 **403**（缺 DRM token，粤语配音全失败）。
+本地修法：`sb.mjs` 的 `detectEdgeTts()` 改为**优先用 `SB_DEPS` 独立环境**并做**版本检查**
+（< 7.1 视为过时）；`doctor --install` 改用 **venv** 装最新版（原来的 `pip --target` 装法
+依赖解析不全）。已在 `~/.cache/storybook-studio/python` 建 venv 装 edge-tts 7.4.2。
+**本地 4 页粤语配音 + 字幕已实测全部成功。**
+
+**⑥ 本地修的 4 个 bug（都在本仓库有 commit）**：
+
+| 症状 | 根因 | 修法 |
+|---|---|---|
+| 按「写稿」显示「已入队」，冇人接单 | sidecar 启动时 `.sb-llm-key` 未被读到 | 启动脚本改为 workbench/ 与仓库根目录**两处都搵** |
+| 同上（另一层原因） | sidecar 是 `.sb-llm-key` 存在**之前**启动的 | 换代码后必须重启进程（已知老坑，见 §6.6） |
+| 出图报 `spawnSync mcode-tools ENOENT` | `execFileSync` 不会解析 Windows 的 `.cmd` 批次档 | adapter 改经 `cmd.exe /c` 调用 |
+| 扩展加载失败 `EXTENSION_CALL_SHAPE_INVALID` | 把 `ctx` 当值传进辅助函数 | 逻辑 inline 进 `ctx.clock.every()` 回调；`ctx` 只能用完整形式 |
+
+**⑦ 出图仍被付费墙挡住（唯一未通的一环）**：
+
+| 通路 | 状态 |
+|---|---|
+| 平台生图 `connector__matrix__generate_image` | **402** — 需 ≥100 credits **购买额度**（签到免费额度不可用于生图） |
+| MiniMax `image-01`（用自备 key） | **2056** — 已达 Token Plan 用量上限 |
+| 本地 FLUX | 未装（需 ~15GB，磁碟剩余空间不足：C: 15.8GB / D: 2.6GB） |
+
+**⑧ 本地已完成**：4 页稿 + 4 段粤语配音（edge-tts 7.4.2）+ 4 段同源字幕（srt/txt）+ 4 个出图提示词。
+门禁状态：manifest / visual / audio / wording **全过**，story 1 条提示（页数 4 低于 5-6 档建议 12–16 页），
+image 4 项阻断（**就是缺 01–04.png，唯一未通项**）。
+
+**⑨ 两把 key 已在本机落位**（`.sb-llm-key` / `.sb-image-key`，都在仓库根目录）。
+两把都已被 `.gitignore` 挡住，**从不上库**；仓库里只有 `.example` 模板。
+
+**⑩ 成品不入库**：成片影片、离线课件、原型稿、已交付讲稿包都已加进 `.gitignore`。
+历史已重写（filter-branch + force push），**每个 commit 都扫过，零残留**。仓库只放源码与文档。
+
 ---
 
 ## 4. 待办（按优先级，每项附完成标准）
@@ -148,6 +204,9 @@
 
 5. **《小蝸牛搬家》出图出片**（复用 MiniMax 通路，12 张 ≈ 6 分钟）
    - 完成标准：成片 mp4 + 课件 html 交付，门禁 PASS
+   - ⚠️ **本地状态：被付费墙挡住**（平台 402 / MiniMax 2056，见 §3.2 ⑦）。解锁前这步做不了。
+   - 📌 本地已完成的部分：4 页稿 + 4 段粤语配音 + 4 段字幕 + 4 个出图提示词（`prompts/01–04-chibi.md`）
+   - 📌 出图一旦有额度，命令见 §5.3（**必须逐页串行**，画风才不会漂）
 6. **《月亮船》三处画面偏差按页重出**（月亮船被画成新月形船 / 第 6 页窗外像太阳 / 第 1 页模型自加物件）
    - 完成标准：--only NN 重出后画面与旁白一致
 
@@ -170,11 +229,18 @@
 ### 5.1 起工作台（一个进程一个网址）
 
     cd D:\AI\@project\StoryBookWB\workbench
-    # .sb-llm-key 已放好（一行 DeepSeek key）
+    # .sb-llm-key 已放好（一行 DeepSeek key）；.sb-image-key 同理（MiniMax 出图/配音）
     .\scripts\start-production.cmd
     # 浏览器自动开 http://127.0.0.1:5178
 
+启动脚本会自动做齐这些事（本地已修，见 §3.2 ⑥）：
+- 读 `.sb-llm-key` / `.sb-image-key`（workbench/ 与仓库根目录**两处都搵**）→ 设 `SB_LLM_API_KEY` / `SB_IMAGE_API_KEY`
+- 设 `SB_DEPS`（CLI 依赖的固定位置）、`SB_CLI`（指向真正的技能 CLI）
+- 关旧进程 → 装依赖 → 构建前端 → 起服务 → 开浏览器
+
 开发时（要热更新）用 scripts\start-workbench.cmd 起 sidecar + vite（5173 开发版）。
+
+> ⚠️ 换完代码**一定要重启 sidecar 进程**（旧进程跑的是内存里的旧代码）。`start-production.cmd` 会帮你关旧进程。
 
 ### 5.2 写稿（网页）
 
@@ -183,18 +249,26 @@
 
 ### 5.3 出图（命令行，MiniMax）
 
+    # key 已由启动脚本注入；手动跑时先设：
     $env:SB_IMAGE_API_KEY = "<你的 minimax key>"
     cd D:\AI\@project\StoryBookWB\workbench
+    # 12 页逐页做（串行，画风不漂）
     node ".\adapters\minimax-image.mjs" --args-file "<项目目录>\prompts\args\01.json" --out "<项目目录>\01.png"
-    # 12 页逐页做（串行，画风不漂移）
 
 参数文件由 sb.mjs prompts --dir <JOBDIR> --emit-args --arg-template config/platform-image.template.json 生成。
 
-### 5.4 配音（无 Python 路线）
+> 本地当前状态：**平台 402 / MiniMax 2056，两条路都撞付费墙**（§3.2 ⑦）。
+> 本地生图（FLUX）也没装 —— 磁碟空间不够。
 
-    $env:SB_IMAGE_API_KEY = "<minimax key>"
-    node .\tools\tts-minimax.mjs --dir "<项目目录>"
+### 5.4 配音（粤语）
+
+    # 本地已通：edge-tts 7.4.2（装在 ~/.cache/storybook-studio/python）
+    node "<skill>\sb.mjs" tts --dir "<项目目录>"
     node "<skill>\sb.mjs" sync --dir "<项目目录>"    # 生成同源 srt/txt + 时长自检
+
+    # 无 Python 路线（需 MiniMax 额度）
+    node .\tools\tts-minimax.mjs --dir "<项目目录>"
+    node "<skill>\sb.mjs" sync --dir "<项目目录>"
 
 ### 5.5 成片 + 课件
 
@@ -222,6 +296,15 @@
 7. **npx vite 会拉不兼容的大版本**（vite 8 vs 项目的 vite 5）→ 用 npm install + npm run dev，或直接用项目本地 node_modules\.bin\vite.cmd。
 8. **平台生成接口是有条件的**：连接器目录 24 个工具**无文本 LLM**；出图需 ≥100 credits 购买额度（签到免费额度不可用）。
 9. **官方没有外部唤醒 agent 的通道**（无 webhook/callback；MCP 是 client→server；sampling 未文档化）→ 别假设「网页能叫醒助手」。
+10. **插件扩展的 `ctx` 不能当值传**（本地踩了三次）：扩展沙箱禁止把 `ctx` 传进辅助函数，
+    只能用完整形式 `ctx.state.get(...)` / `ctx.mcp.call('server','tool',args)`。
+    日志要写文件也不能用 `node:fs`（沙箱禁止），得透过 MCP server 写（本地新增 `sb_log` 工具）。
+11. **Windows 上 `execFileSync` 唔会解析 `.cmd`**：调 `mcode-tools` 这类批次档要经 `cmd.exe /c`，
+    否则 `spawnSync ... ENOENT`（本地踩过）。
+12. **edge-tts 版本会决定成唔成功**：7.0 以前嘅版本被 Bing 端 403（缺 DRM token），
+    表现为「粤语配音全失败但冇明显错误提示」。要 >= 7.1，且装喺独立环境（`SB_DEPS`）而非系统 Python。
+13. **插件装喺 `~/.minimax/plugins/` 同 workbench 唔同树**：向上搵唔到 `.workbench-data`，
+    必须靠 sidecar 探测；而且 sidecar 探测**只做一次唔够**（sidecar 可能迟启动）→ 要加重试。
 
 ---
 
@@ -249,6 +332,8 @@
 
 ## 9. 交接一句话
 
-> **主线**：本机工作台（正式网页，127.0.0.1:5178）+ .sb-llm-key 自动写稿 + MiniMax 自备 key 出图 → 出片。
-> **不要**再在原型上加功能（已冻结）；**不要**再依赖插件扩展（在本机未跑起来）。
-> **下一步**建议做 P0 体验打磨第 1、2 项（写稿可撤销 + 门禁一键改写），然后出《小蝸牛搬家》成片。
+> **主线**：本机工作台（正式网页，127.0.0.1:5178）+ `.sb-llm-key` 自动写稿 + 出图额度到位后出片。
+> **已完成**：写稿、粤语配音、字幕、门禁（除出图外全过）；仓库已上 GitHub（public）。
+> **唯一未通**：出图 —— 平台 402、MiniMax 2056、本地 FLUX 未装（磁碟空间不足）。
+> **下一步**：① 解决出图额度 → 出《小蝸牛搬家》成片；② P0 体验打磨第 1、2 项（写稿可撤销 + 门禁一键改写）。
+> **不要**再在原型上加功能（已冻结）；主线唔好再依赖插件扩展（`.sb-llm-key` 更短）。
