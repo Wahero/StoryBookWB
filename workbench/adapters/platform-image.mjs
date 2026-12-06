@@ -32,7 +32,14 @@ if (!fs.existsSync(argsFile)) {
 }
 
 function mcode(args) {
+  // Windows：mcode-tools 是 .cmd 批次档，Node 唔会用 shell 解析佢，
+  // 必须经 cmd.exe /c 先 exec 得到。Linux/macOS 直接行。
+  const isWin = process.platform === 'win32';
   try {
+    if (isWin) {
+      const cmdLine = ['mcode-tools'].concat(args).map((a) => '"' + String(a).replace(/"/g, '\\"') + '"').join(' ');
+      return execFileSync('cmd.exe', ['/c', cmdLine], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    }
     return execFileSync('mcode-tools', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   } catch (e) {
     const msg = (e.stderr || e.stdout || e.message || '').toString().slice(-400);
