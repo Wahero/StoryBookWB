@@ -23,7 +23,10 @@ StoryBookWB/
 | | 做咩 | 幾時用 |
 |---|---|---|
 | `workbench/` | 網頁介面 + 後端，俾老師睇稿、改稿、睇門禁 | 日常操作 |
-| `plugin-storybook-studio/` | MCode 插件。網頁按「寫稿」之後，佢自動接單寫稿 | 想全自動搵人寫稿 |
+| `plugin-storybook-studio/` | MCode 插件。網頁按「寫稿」之後，佢自動接單寫稿 | 想全自動搵人接單 |
+
+**寫稿而家走 sidecar 直接出稿**（唔使插件接單）：`.sb-llm-key` → sidecar 讀入 `SB_LLM_API_KEY` → 網頁按「寫稿」就直接叫 LLM 出稿、落盤、跑門禁。
+插件接單嗰條路仍然喺度（冇 key 時會自動跌返入隊），但係主線唔靠佢。
 
 ---
 
@@ -75,19 +78,43 @@ node .\sidecar\server.mjs
 
 出稿同出圖要用 API key。**佢哋唔喺 repo 入面**，淨係喺環境變數同瀏覽器 localStorage：
 
-| 環境變數 | 用途 |
-|---|---|
-| `SB_LLM_API_KEY` | 寫稿用（任何 OpenAI 相容 API，預設 DeepSeek） |
-| `SB_IMAGE_API_KEY` | 出圖 + 出粵語配音用（MiniMax） |
+| 環境變數 | 用途 | 對應檔案 |
+|---|---|---|
+| `SB_LLM_API_KEY` | 寫稿用（任何 OpenAI 相容 API，預設 DeepSeek `deepseek-flash`） | `.sb-llm-key` |
+| `SB_IMAGE_API_KEY` | 出圖 + 出粵語配音用（MiniMax `image-01` / `speech-02-hd`） | `.sb-image-key` |
+
+**最方便：直接寫檔案，唔使設環境變數。**
 
 ```powershell
-$env:SB_LLM_API_KEY = "sk-..."
-$env:SB_IMAGE_API_KEY = "sk-..."
+# 寫稿用嘅 key（一行）
+'sk-xxxxxxxx' | Set-Content -Encoding UTF8 -NoNewline D:\AI\@project\StoryBookWB\.sb-llm-key
+
+# 出圖／粵語配音用嘅 key（一行）
+'sk-cp-xxxxxxxx' | Set-Content -Encoding UTF8 -NoNewline D:\AI\@project\StoryBookWB\.sb-image-key
 ```
 
-喺網頁介面填（寫稿頁右下角「設定」）亦得，個值淨係存喺你自己瀏覽器，唔會上傳、唔會跟住專案走。
+兩個檔案可以放喺**倉庫根目錄**或 **`workbench/` 入面** —— `start-production.cmd` 兩處都會搵。
+啟動腳本會自動讀取，設成 `SB_LLM_API_KEY` / `SB_IMAGE_API_KEY`（後者同時設 `MINIMAX_API_KEY`）。
 
-`.gitignore` 已經擋住 `.env` / `*.env` / `credentials.json` / `.npmrc` 呢啲。
+`.gitignore` 已經擋住 `.sb-llm-key` / `.sb-image-key` / `*.key` / `.env` / `credentials.json` / `.npmrc`。
+提交前可以跑一次自檢：
+
+```powershell
+node workbench\tools\check-secrets.mjs .
+```
+
+### 現時各步驟嘅狀態
+
+| 步驟 | 狀態 | 備註 |
+|---|---|---|
+| 寫稿 | ✅ 通 | DeepSeek `deepseek-flash`，4–5 頁約 10 秒 |
+| 出粵語配音 | ✅ 通 | edge-tts（粵語 3 音色），需 7.1+ 版本 |
+| 字幕 | ✅ 通 | `sb.mjs sync` 生成同源 `.srt` / `.txt` |
+| 門禁 | ✅ 通 | manifest / visual / audio / wording 全部過 |
+| **出圖** | ⚠️ **受阻** | 平台生圖要買 credits（402）；MiniMax 要 Token Plan 額度（2056） |
+
+出圖係唯一未通嘅一環 —— 兩條付費路都撞額度牆。本機冇裝本地生圖模型（FLUX 要 ~15GB，磁碟剩餘空間唔夠）。
+解決方法：① 平台買 ≥100 credits；② MiniMax 充值；③ 裝本地 FLUX（要先騰出磁碟空間）。
 
 ---
 
