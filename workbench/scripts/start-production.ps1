@@ -20,6 +20,17 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
   exit 1
 }
 
+# 可选：把写稿后端的 key 放在 .sb-llm-key（一行）-> sidecar 自己写稿，唔使插件接单
+if (-not $env:SB_LLM_API_KEY) {
+  $kf = Join-Path $root '.sb-llm-key'
+  if (Test-Path $kf) { $env:SB_LLM_API_KEY = (Get-Content $kf -Raw).Trim() }
+}
+if ($env:SB_LLM_API_KEY) {
+  if (-not $env:SB_LLM_BASE_URL) { $env:SB_LLM_BASE_URL = 'https://api.deepseek.com/v1' }
+  if (-not $env:SB_LLM_MODEL) { $env:SB_LLM_MODEL = 'deepseek-flash' }
+  Write-Host ("[i] 写稿后端：{0}（页面按「写稿」会直接出稿并落盘）" -f $env:SB_LLM_MODEL)
+}
+
 Write-Host '[2/5] 装前端依赖...'
 if (-not (Test-Path 'node_modules\.bin\vite.cmd')) {
   npm install

@@ -12,9 +12,13 @@ logs/
 *.log
 
 # ---- 密鑰 / 憑證：一律唔入版本庫 ----
+# LLM 出稿用嘅 key（放喺專案根目錄，sidecar 讀取）
+.sb-llm-key
+.sb-llm-key.*
+*.key
 .env
 .env.*
-*.env
+!.env.example
 secrets.json
 credentials.json
 .npmrc

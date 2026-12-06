@@ -25,6 +25,11 @@ if errorlevel 1 (
   exit /b 1
 )
 
+REM Optional: put your LLM key in .sb-llm-key (one line) -> sidecar writes scripts by itself
+if not defined SB_LLM_API_KEY if exist ".sb-llm-key" for /f "usebackq delims=" %%k in (".sb-llm-key") do set "SB_LLM_API_KEY=%%k"
+if not defined SB_LLM_BASE_URL set "SB_LLM_BASE_URL=https://api.deepseek.com/v1"
+if not defined SB_LLM_MODEL set "SB_LLM_MODEL=deepseek-flash"
+
 echo [3/5] Install front-end deps (only if missing)...
 if not exist "node_modules\.bin\vite.cmd" (
   call npm install

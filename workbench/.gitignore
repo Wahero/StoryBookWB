@@ -4,3 +4,13 @@ dist/
 *.local
 .DS_Store
 .vite/
+
+# ===== 密钥与本地私密文件：绝对不要提交 =====
+.sb-llm-key
+.sb-llm-key.*
+*.key
+.env
+.env.*
+!.env.example
+secrets/
+logs/

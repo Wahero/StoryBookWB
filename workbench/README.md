@@ -53,6 +53,26 @@ npm run dev          # 终端 B：起前端（127.0.0.1:5173），/api 自动代
 
 ---
 
+## 零插件自动写稿（唔使插件接单）
+
+在工作台目录放一个 **.sb-llm-key** 文件（内容一行 = 你的 LLM API key），启动脚本会自动读它并注入：
+
+    SB_LLM_BASE_URL=https://api.deepseek.com/v1
+    SB_LLM_API_KEY=<.sb-llm-key 里的内容>
+    SB_LLM_MODEL=deepseek-flash
+
+之后网页「分镜 → 一行提示词 → 写稿」会**直接调 LLM 写稿并落盘**，页面自动刷新。
+这条路**不需要插件、不需要有人在线**，最省事。
+
+（有 .sb-llm-key 时，/project/:dir/drafts 也会直接写稿；没有时才会入队等插件/助手接单。）
+
+### 推送 GitHub 前：跑一次密钥自检
+
+    node tools/check-secrets.mjs
+
+会扫出：形如 sk-xxxx 的密钥串、硬编码的 apiKey/token、以及 .sb-llm-key / .env 等私密文件。
+.gitignore 已经挡好这些：.sb-llm-key / .env / *.key / secrets/ / logs/
+
 ## 单进程模式（唔使开 vite）
 
 sidecar 会伺服构建好的前端（dist/），所以只需要一个进程、一个网址：
