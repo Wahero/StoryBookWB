@@ -1,0 +1,433 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://storybook-studio.local/schema/catalog-v1.json",
+  "title": "选项目录档（storybook-studio catalog）",
+  "description": "导入外部档以扩充画幅/画风/BGM/声线/声音后端/输出格式六组选项。顶层二选一：group+entries 或 groups。",
+  "type": "object",
+  "required": [
+    "version"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "group": {
+      "$ref": "#/$defs/groupName"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "groups": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "aspect": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/aspect"
+          }
+        },
+        "style": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/style"
+          }
+        },
+        "bgm": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/bgm"
+          }
+        },
+        "voice": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/voice"
+          }
+        },
+        "sound": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sound"
+          }
+        },
+        "format": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/format"
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "group",
+        "entries"
+      ]
+    },
+    {
+      "required": [
+        "groups"
+      ]
+    }
+  ],
+  "$defs": {
+    "groupName": {
+      "enum": [
+        "aspect",
+        "style",
+        "bgm",
+        "voice",
+        "sound",
+        "format"
+      ]
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "maxLength": 32
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 24
+    },
+    "common": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "fit": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "op": {
+          "enum": [
+            "remove"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ]
+    },
+    "entry": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/aspect"
+        },
+        {
+          "$ref": "#/$defs/style"
+        },
+        {
+          "$ref": "#/$defs/bgm"
+        },
+        {
+          "$ref": "#/$defs/voice"
+        },
+        {
+          "$ref": "#/$defs/sound"
+        },
+        {
+          "$ref": "#/$defs/format"
+        }
+      ]
+    },
+    "aspect": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "fit": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "op": {
+          "enum": [
+            "remove"
+          ]
+        },
+        "ratio": {
+          "type": "number",
+          "minimum": 0.3,
+          "maximum": 3
+        },
+        "w720": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1920
+        },
+        "h720": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1920
+        },
+        "w1080": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1920
+        },
+        "h1080": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1920
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "ratio",
+        "w720",
+        "h720",
+        "w1080",
+        "h1080"
+      ],
+      "additionalProperties": false
+    },
+    "style": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "fit": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "op": {
+          "enum": [
+            "remove"
+          ]
+        },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "promptEn": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "prompt"
+      ],
+      "additionalProperties": false
+    },
+    "bgm": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "fit": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "op": {
+          "enum": [
+            "remove"
+          ]
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        },
+        "duration": {
+          "type": "number",
+          "minimum": 0
+        },
+        "license": {
+          "type": "string"
+        },
+        "attribution": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "file"
+      ],
+      "additionalProperties": false
+    },
+    "voice": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "op": {
+          "enum": [
+            "remove"
+          ]
+        },
+        "voice": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rate": {
+          "type": "string",
+          "pattern": "^[+-]?[0-9]+%$"
+        },
+        "pitch": {
+          "type": "string",
+          "pattern": "^[+-]?[0-9]+Hz$"
+        },
+        "baseFreq": {
+          "type": "integer",
+          "minimum": 50,
+          "maximum": 600
+        },
+        "lang": {
+          "type": "string"
+        },
+        "backend": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "voice"
+      ],
+      "additionalProperties": false
+    },
+    "sound": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "op": {
+          "enum": [
+            "remove"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "platform",
+            "local",
+            "cli"
+          ]
+        },
+        "command": {
+          "type": "string"
+        },
+        "argsTemplate": {
+          "type": "string"
+        },
+        "placeholders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "format": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "desc": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "op": {
+          "enum": [
+            "remove"
+          ]
+        },
+        "type": {
+          "enum": [
+            "video",
+            "html",
+            "markdown",
+            "prompts",
+            "audio",
+            "text"
+          ]
+        },
+        "ext": {
+          "type": "string"
+        },
+        "default": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 60
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "type"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

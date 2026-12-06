@@ -1,0 +1,28 @@
+# ---- 依賴 / 建置產物 / 快取 ----
+node_modules/
+dist/
+.vite/
+*.local
+.DS_Store
+Thumbs.db
+
+# ---- 執行期資料（含本機絕對路徑、寫稿佇列、暫存）----
+.workbench-data/
+logs/
+*.log
+
+# ---- 密鑰 / 憑證：一律唔入版本庫 ----
+.env
+.env.*
+*.env
+secrets.json
+credentials.json
+.npmrc
+.netrc
+_netrc
+
+# ---- 舊版封存 ----
+OLD-FILE/
+
+# ---- 已解壓的重複封包（避免同一份內容推兩次）----
+/*.zip

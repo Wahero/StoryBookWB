@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "storybook-studio",
+  "displayName": "绘本工作台 · 写稿接单员",
+  "version": "1.2.0",
+  "description": "在本机自动接绘本写稿任务：定时查队列，有任务就派子 Agent 写稿、落盘并跑门禁，页面自动刷新。空闲时零模型调用。",
+  "author": "storybook-studio",
+  "icon": "icon.png",
+  "category": "Education",
+  "exampleQueries": [
+    "检查绘本写稿队列，有新任务就写稿并交稿",
+    "列出排队中的绘本写稿任务"
+  ],
+  "apps": [],
+  "mcpServers": [
+    "storybook-studio.mcp.json"
+  ],
+  "skills": [
+    "skills/storybook-studio/SKILL.md"
+  ],
+  "hooks": [
+    "hooks/hooks.json"
+  ]
+}
