@@ -95,10 +95,12 @@ export const AGE_BANDS = {
 export const SCALE_LIMITS = { pages: [4, 40], chars: [8, 120] };
 
 // 锁定画风尾巴（提示词末尾必须追加，锁定同一画风）
-// 末句约束画面文字：只准中文、字形要正确 —— 生图模型默认会往招牌/标语塞英文或乱码
-export const LOCK_TAIL = '整幅画面是风格统一的手绘插画作品，包括人物的面部与身体在内的所有元素都以该手绘画风绘制，并非真人照片，没有写实人脸。画面中如需出现文字，文字内容只能使用简体中文或繁体中文，并且字形正确清晰。';
+// 实测（image-01，2026-12-08）：
+//   ① 尾巴一旦提到「文字」，模型就会主动加标题/题字/页角水印，乱码反而变多 —— 绝不提「文字」。
+//   ② 尾巴加上「满幅铺开 + 绘本内页插画」的构图描述，页角签名水印会消失（纯正面表述，不用否定句）。
+export const LOCK_TAIL = '画面满幅铺开，四个边缘直接延伸到画面之外，是绘本的一整页内页插画。整幅画面是风格统一的手绘插画作品，包括人物的面部与身体在内的所有元素都以该手绘画风绘制，并非真人照片，没有写实人脸。';
 
-export const LOCK_TAIL_EN = 'The whole picture is a single hand-drawn illustration in one consistent art style; every element, including the faces and bodies of the characters, is drawn in that same hand-drawn style. It is not a photograph and contains no realistic human faces. If any text appears in the picture, it must be in English with correct, legible letterforms.';
+export const LOCK_TAIL_EN = 'The picture is full-bleed, its edges extend beyond the frame, and it is a full inner page of a picture book. The whole picture is a single hand-drawn illustration in one consistent art style; every element, including the faces and bodies of the characters, is drawn in that same hand-drawn style. It is not a photograph and contains no realistic human faces.';
 
 // 内置背景乐情绪档与曲目
 export const BGM_MOODS = ['gentle', 'calm', 'dreamy', 'lullaby', 'playful', 'cheerful'];
