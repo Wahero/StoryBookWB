@@ -212,6 +212,14 @@ image 4 项阻断（**就是缺 01–04.png，唯一未通项**）。
 - **注意**：`sb.mjs` 依賴 `scripts/lib/mcp.mjs`（`serve --mcp` 用），所以呢個檔要跟住技能包一齊留低；
   佢入面 `PLUGIN_ROOT` 喺新結構下解析到**倉庫根**（`skills/storybook-studio/scripts` 向上三層），`sb_log` 寫 `logs/extension.log` 仍然正常。
 
+**⑬ 舊版技能包 `storybook-kit技能包_…/` 亦已由倉庫移除**（2026-12-06 22:10）：
+- 理由：`skills/storybook-studio/` 已經係**功能超集** —— `references/setup.md` §一之三 有完整對照表，
+  14 種畫風、6 首 BGM、9 檔聲線、5 份 reference、12 個腳本全部「✓ 全在」；
+  6 首 BGM 更是 **byte 一模一樣**（重複佔約 2.7MB）。留兩份日後一定會分歧。
+- 做法：25 個檔先逐個複製入 `OLD-FILE/storybook-kit技能包_…/`（逐檔 SHA256 核對，0 mismatch），
+  再 `git rm -r` 由工作區同倉庫移除。**歷史仍然查得到，完整副本亦喺 OLD-FILE。**
+- 連帶更新 `README.md` 資料夾清單（刪走「舊版技能包」一行）＋ 註腳說明歸檔位置。
+
 ---
 
 ## 4. 待办（按优先级，每项附完成标准）

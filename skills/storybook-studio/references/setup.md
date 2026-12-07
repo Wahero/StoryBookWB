@@ -86,6 +86,9 @@ node scripts/sb.mjs images --dir <JOBDIR> --cmd "python gen.py {prompt_file} {ou
 
 ## 一之三、与 WorkBuddy 原包（storybook-kit）的资产对照
 
+> **2026-12-06 起：原包 `storybook-kit技能包_…/` 已由仓库移除**，完整副本归档在 `OLD-FILE/`（不入库）。
+> 下表保留作对照，说明每一项资产迁移到了哪里 —— 全部在本技能包内，没有丢东西。
+
 | 原包资产 | 现在的位置 | 状态 |
 |---|---|---|
 | 画风 14 种（styles.md） | `sb.mjs` 的 STYLES + `media.md` 第二节 | ✓ 全在；`flatheal` 已加别名 `flatheat`，旧 pages.json 也能认 |

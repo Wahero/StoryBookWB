@@ -77,7 +77,6 @@ workbench\scripts\start-production.cmd
 StoryBookWB/
 ├─ workbench/                 ← 網頁工作台（你日常用嘅）
 ├─ skills/storybook-studio/   ← 寫稿／出圖／配音嘅核心工具
-├─ storybook-kit技能包_.../   ← 舊版技能包
 ├─ 繪本工作台原型-M0.html     ← 介面原型（開個檔就睇到）
 ├─ 繪本工作台原型 M1.4 ...     ← 最新介面原型
 └─ 月亮船.html 等             ← 已經做好咗嘅成品範例
@@ -111,3 +110,4 @@ StoryBookWB/
 - 呢個倉庫嘅原始碼喺 https://github.com/Wahero/StoryBookWB
 - 成品影片、課件原型呢啲大檔案唔入庫（倉庫淨係放源碼同文件）
 - 你自己嘅憑證檔案唔好 commit 落去（倉庫已經設定好自動擋住）
+- 舊版技能包、舊版插件已經歸檔喺 `OLD-FILE/`（不入庫），而家淨係用 `skills/storybook-studio/` 同 `workbench/`
