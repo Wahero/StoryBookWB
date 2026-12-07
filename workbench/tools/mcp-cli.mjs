@@ -28,7 +28,8 @@ const NL = String.fromCharCode(10);
 
 function findCli() {
   const cands = [
-    process.env.SB_CLI,
+    // SB_CLI 可能是相對路徑，一律先解析成絕對路徑（同 sidecar/cli-path.mjs 一致）
+    process.env.SB_CLI ? path.resolve(process.env.SB_CLI) : null,
     path.resolve(ROOT, '../../.skills/storybook-studio/scripts/sb.mjs'),
     path.join(ROOT, 'node_modules/storybook-studio/scripts/sb.mjs'),
     path.join(os.homedir(), 'StorybookStudio', 'skills', 'storybook-studio', 'scripts', 'sb.mjs')

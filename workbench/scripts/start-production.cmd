@@ -44,9 +44,11 @@ if not defined SB_DEPS set "SB_DEPS=%USERPROFILE%\.cache\storybook-studio"
 
 REM The skill CLI lives in the sibling skills/ folder or inside this workbench.
 REM Point SB_CLI at it so sb.mjs finds the real CLI (not the mock fallback).
+REM Use an ABSOLUTE path (%~dp0 is the scripts\ folder): a relative SB_CLI breaks
+REM as soon as the sidecar runs a command with cwd set to the project folder.
 if not defined SB_CLI (
-  if exist "..\skills\storybook-studio\scripts\sb.mjs" set "SB_CLI=..\skills\storybook-studio\scripts\sb.mjs"
-  if not defined SB_CLI if exist "skills\storybook-studio\scripts\sb.mjs" set "SB_CLI=skills\storybook-studio\scripts\sb.mjs"
+  if exist "%~dp0..\..\skills\storybook-studio\scripts\sb.mjs" set "SB_CLI=%~dp0..\..\skills\storybook-studio\scripts\sb.mjs"
+  if not defined SB_CLI if exist "%~dp0..\skills\storybook-studio\scripts\sb.mjs" set "SB_CLI=%~dp0..\skills\storybook-studio\scripts\sb.mjs"
 )
 
 echo [3/5] Install front-end deps (only if missing)...

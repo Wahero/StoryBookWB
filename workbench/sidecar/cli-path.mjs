@@ -11,7 +11,13 @@ import path from 'node:path';
  */
 export function findCli(roots) {
   if (process.env.SB_CLI) {
-    try { return fs.existsSync(process.env.SB_CLI) ? process.env.SB_CLI : null; } catch { return null; }
+    // 相對路徑一定要解析成絕對路徑再落手。
+    // sidecar 執行指令時 cwd 會改成項目目錄（.workbench-data/projects/<專案>），
+    // 相對路徑會跟住 cwd 飄走 —— 曾出現
+    //   '...\projects\skills\storybook-studio\scripts\sb.mjs' → MODULE_NOT_FOUND。
+    // 解析基準 = 進程啟動時的 cwd（= 工作台目錄），同原本 existsSync 的行為一致。
+    const c = path.resolve(process.env.SB_CLI);
+    try { return fs.existsSync(c) ? c : null; } catch { return null; }
   }
   const candidates = [];
   for (const root of roots) {
