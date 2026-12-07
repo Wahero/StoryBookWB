@@ -53,8 +53,15 @@ const body = {
   aspect_ratio: String(req.aspect_ratio || '16:9'),
   response_format: 'url',
   n: 1,
-  prompt_optimizer: true
+  // 默认关掉：prompt_optimizer 会让模型自行改写提示词，每页改写结果不同 → 画风逐页漂移
+  // 需要时用 SB_IMAGE_PROMPT_OPTIMIZER=1 打开
+  prompt_optimizer: process.env.SB_IMAGE_PROMPT_OPTIMIZER === '1'
 };
+
+// seed：image-01 支援。同一本书用同一个 seed 可以再压一压画风漂移（跨页仍会因构图不同而变化）
+const seedRaw = req.seed != null && req.seed !== '' ? req.seed : process.env.SB_IMAGE_SEED;
+const seed = Number(seedRaw);
+if (Number.isFinite(seed) && seed > 0) body.seed = Math.floor(seed);
 
 const url = base + '/v1/image_generation';
 const t0 = Date.now();
