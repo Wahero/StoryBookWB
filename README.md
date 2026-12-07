@@ -76,14 +76,14 @@ workbench\scripts\start-production.cmd
 ```
 StoryBookWB/
 ├─ workbench/                 ← 網頁工作台（你日常用嘅）
-├─ plugin-storybook-studio/   ← MCode 插件（想全自動搵人寫稿先用得著）
+├─ skills/storybook-studio/   ← 寫稿／出圖／配音嘅核心工具
 ├─ storybook-kit技能包_.../   ← 舊版技能包
 ├─ 繪本工作台原型-M0.html     ← 介面原型（開個檔就睇到）
 ├─ 繪本工作台原型 M1.4 ...     ← 最新介面原型
 └─ 月亮船.html 等             ← 已經做好咗嘅成品範例
 ```
 
-`workbench/` 係網頁工作台；`plugin-storybook-studio/` 係 MCode 插件。
+`workbench/` 係網頁工作台；`skills/storybook-studio/` 係核心工具（寫稿、出圖提示詞、門禁、配音、字幕、成片）。
 **淨係想手動寫稿、出圖嘅話，淨係用 `workbench/` 就夠。**
 
 ---
@@ -100,7 +100,7 @@ StoryBookWB/
 
 ## 想改嘢
 
-- **改故事稿嘅寫法規範** → `plugin-storybook-studio/skills/storybook-studio/references/craft.md`
+- **改故事稿嘅寫法規範** → `skills/storybook-studio/references/craft.md`
 - **改介面** → `workbench/src/`
 - **睇完整交接文檔** → `HANDOFF.md`（畀 AI 助手接手用，寫得好詳細）
 

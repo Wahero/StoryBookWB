@@ -109,7 +109,7 @@ node scripts/sb.mjs serve --mcp --http 5179    # HTTP JSON-RPC：给本机 sidec
 | `sb_draft_submit` | 交稿：写进 `pages.json`（保留其它字段）→ 自动跑 `check` → 门禁结果写回任务 |
 | `sb_draft_fail` | 标记失败并记录原因（原文照传，不粉饰） |
 | `sb_pages` / `sb_check` / `sb_spec` / `sb_wording` / `sb_project_list` | 读事实源 / 门禁 / 生效清单 / 措辞规则表 / 项目清单 |
-| `sb_log` | 写一行日志到插件 `logs/extension.log`（接单器排查用） |
+| `sb_log` | 写一行日志到包根目录的 `logs/extension.log`（排查用） |
 
 - **门禁只有一份实现**：`sb_draft_submit` 通过子进程调 `sb.mjs check --json`，不复制判定逻辑
 - **事实源不变**：交稿只改 `<JOBDIR>/pages.json` 的 `pages[]`，其余字段保留

@@ -49,7 +49,7 @@ if (-not $env:SB_DEPS) { $env:SB_DEPS = Join-Path $HOME '.cache\storybook-studio
 
 # 指住真正嘅技能 CLI（唔系 mock 回落）
 if (-not $env:SB_CLI) {
-  $c = Join-Path (Split-Path -Parent $root) 'plugin-storybook-studio\skills\storybook-studio\scripts\sb.mjs'
+  $c = Join-Path (Split-Path -Parent $root) 'skills\storybook-studio\scripts\sb.mjs'
   if (-not (Test-Path $c)) { $c = Join-Path $root 'skills\storybook-studio\scripts\sb.mjs' }
   if (Test-Path $c) { $env:SB_CLI = $c }
 }

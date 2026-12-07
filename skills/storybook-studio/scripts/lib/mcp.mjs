@@ -24,15 +24,15 @@ const SB = path.join(SKILL_DIR, 'sb.mjs');
 /*
  * 目录解析（优先级从高到低）：
  *   1. 环境变量 SB_JOBS_DIR / SB_PROJECTS_DIR —— 可以是绝对路径，也可以是相对路径
- *      （相对路径以插件目录 skills/storybook-studio 为基准解析）。
- *   2. 向本机 sidecar 探测（插件装在别处时，靠它问清队列与项目目录，免手填路径）。
+ *      （相对路径以技能包目录 skills/storybook-studio 为基准解析）。
+ *   2. 向本机 sidecar 探测（技能包装在别处时，靠它问清队列与项目目录，免手填路径）。
  *   3. 从技能目录向上找工作台的 .workbench-data / .storybook-studio
- *      （插件装在 <workbench>/plugins/storybook-studio/ 时会自动命中）。
+ *      （技能包装在 <repo>/skills/storybook-studio/ 时会自动命中）。
  *   4. 兜底 ~/.storybook-studio。
  */
 const SKILL_ROOT = path.resolve(SKILL_DIR, '..');
-/** 插件包根目录：<plugin>/skills/storybook-studio/scripts -> <plugin> */
-const PLUGIN_ROOT = path.resolve(SKILL_DIR, '..', '..', '..');
+/** 包根目录：<root>/skills/storybook-studio/scripts -> <root> */
+const PKG_ROOT = path.resolve(SKILL_DIR, '..', '..', '..');
 
 /** 把配置值解析成绝对路径：绝对路径原样用，相对路径以技能目录为基准。 */
 function resolveConfigured(value) {
@@ -43,7 +43,7 @@ function resolveConfigured(value) {
 }
 
 /**
- * 找同级的 workbench 数据目录：插件包放在 <X>/plugin-storybook-studio 或 <X>/plugins/<name> 时，
+ * 找同级的 workbench 数据目录：技能包装在 <X>/skills/storybook-studio 时，
  * 往上是 <X>，睇下 <X>/workbench/.workbench-data 在唔在。
  */
 function findSiblingWorkbenchData() {
@@ -76,7 +76,7 @@ function findDataDir() {
   return path.join(os.homedir(), '.storybook-studio');
 }
 
-/* 探测本机 sidecar：插件装在别处时，靠它问清队列与项目目录（免手填路径） */
+/* 探测本机 sidecar：技能包装在别处时，靠它问清队列与项目目录（免手填路径） */
 let probedJobsDir = '';
 let probedProjectsDir = '';
 let probeTimer = null;
@@ -538,7 +538,7 @@ const TOOLS = [
   },
   {
     name: 'sb_log',
-    description: '写一行日志到插件的 logs/extension.log（接单器排查用）。扩展沙箱没有文件权限，只能透过 MCP server 写。',
+    description: '写一行日志到包根目录的 logs/extension.log（排查用）。沙箱没有文件权限，只能透过 MCP server 写。',
     inputSchema: {
       type: 'object',
       properties: {
@@ -550,7 +550,7 @@ const TOOLS = [
       const a = args || {};
       const msg = String(a.message == null ? '' : a.message).replace(/[\r\n]+/g, ' ');
       if (!msg.trim()) return { ok: true, skipped: true };
-      const dir = path.join(PLUGIN_ROOT, 'logs');
+      const dir = path.join(PKG_ROOT, 'logs');
       const file = path.join(dir, 'extension.log');
       try {
         await fsp.mkdir(dir, { recursive: true });

@@ -24,21 +24,19 @@
 你实际的目录（已验证可用）：
 
     D:\AI\@project\StoryBookWB\
-    ├─ plugin-storybook-studio\    ← 插件（内含技能副本：skills\storybook-studio\scripts\sb.mjs）
-    └─ workbench\workbench\        ← 工作台（sidecar + 前端）
+    ├─ skills\storybook-studio\    ← 技能包（scripts\sb.mjs 喺呢度）
+    └─ workbench\                  ← 工作台（sidecar + 前端）
 
-**技能包放喺插件目录里面都 OK** —— 插件包里自带一份技能副本，
-sidecar 同 doctor.mjs 都识自动搵到（认 plugin-storybook-studio\ 这种摆法）。
+**关键**：技能包放喺「工作台嘅上一层」嘅 skills\storybook-studio —— sidecar 会自动搵到佢，**唔使再设 SB_CLI**。
+（自动搵找顺序：SB_CLI 环境变量 → 工作台同级 skills\storybook-studio → 工作台里面 → 上一级 → node_modules → ~/StorybookStudio\skills）
 
-也可以另外解压 storybook-studio.zip，摆成下面任一位置：
+也可以摆成下面任一位置，sidecar 同 doctor.mjs 都识自动搵到：
 - <工作台>\skills\storybook-studio
 - <工作台>\..\skills\storybook-studio
 - <工作台>\storybook-studio
 
-**关键**：技能包放喺「工作台嘅上一层」嘅 skills\storybook-studio —— sidecar 会自动搵到佢，**唔使再设 SB_CLI**。
-（自动搵找顺序：SB_CLI 环境变量 → 工作台同级 skills\storybook-studio → 工作台里面 → 上一级 → plugins\* → node_modules → ~/StorybookStudio\skills）
-
-重要：解压 **plugin-storybook-studio.zip** 时，要确保 **\.minimax-plugin\plugin.json** 在解压出来的**第一层**（不是多套一层目录）。
+> **唔使装插件**：MCode 插件（写稿接单员）已弃用，唔需要解压 `plugin-storybook-studio.zip`。
+> 写稿改由 sidecar 直接调 LLM（见 §5），唔经插件。
 
 ---
 
@@ -46,7 +44,7 @@ sidecar 同 doctor.mjs 都识自动搵到（认 plugin-storybook-studio\ 这种�
 
 打开 cmd：
 
-    cd /d D:\AI\@project\StoryBookWB\workbench\workbench
+    cd /d D:\AI\@project\StoryBookWB\workbench
     npm install
 
 （首次运行 `start-workbench.cmd` 也会自动跑这一步。）
@@ -90,9 +88,9 @@ sidecar 同 doctor.mjs 都识自动搵到（认 plugin-storybook-studio\ 这种�
 
     node .\tools\doctor.mjs --install
 
-（若你嘅工作台係旧版、冇 tools\doctor.mjs，就直接用插件里嘅技能副本：）
+（若你嘅工作台係旧版、冇 tools\doctor.mjs，就直接用技能包入面嘅 sb.mjs：）
 
-    node "D:\AI\@project\StoryBookWB\plugin-storybook-studio\skills\storybook-studio\scripts\sb.mjs" doctor --install
+    node "D:\AI\@project\StoryBookWB\skills\storybook-studio\scripts\sb.mjs" doctor --install
 
 它会自动找技能包；找不到会如实话你知，并列出「应该放在哪」。
 
@@ -110,7 +108,7 @@ sidecar 同 doctor.mjs 都识自动搵到（认 plugin-storybook-studio\ 这种�
     <工作台>\..\skills\storybook-studio\scripts\sb.mjs
     <工作台>\storybook-studio\scripts\sb.mjs
     <工作台上一级的上一级>\skills\storybook-studio\scripts\sb.mjs
-    <任意上级目录>\plugin-storybook-studio\skills\storybook-studio\scripts\sb.mjs   ← 插件自带技能副本
+    <仓库根>\skills\storybook-studio\scripts\sb.mjs              ← 仓库布局（推荐）
 
 `--install` 会把 ffmpeg / edge-tts 等装到 `%USERPROFILE%\.cache\storybook-studio`（可用 `SB_DEPS` 改）。
 期望看到：ffmpeg ✓、ffprobe ✓、edge-tts ✓、中文字体 ✓。
@@ -159,17 +157,19 @@ PowerShell（你看到的蓝色窗口就係）同 cmd 语法唔同。以下係 P
 **字体**：体检显示 Microsoft YaHei 表示你部机冇「微软正黑体」。装 Noto Sans CJK TC（免费）最稳，
 或设 SUBTITLE_FONT 指向一个存在的字体文件（例如 C:\Windows\Fonts\msjh.ttc，若存在）。
 
-## 4. 装插件（写稿接单员）
+## 4. 写稿通道（唔使装插件）
 
-### 4.1 主路径：MCode 插件管理
+### 4.1 主路径：sidecar 直连（现行主线）
 
-1. 打开 MCode → 插件管理 → 本地插件 / 导入插件
-2. 选 `plugin-storybook-studio.zip`
-3. 装完重载插件（或重启 MCode）
+页面点「写稿」→ sidecar 直接调 LLM → 落盘 `pages.json` → 跑门禁 → 页面自动刷新。
 
-装好后 MCP 工具 `sb_draft_create / sb_draft_jobs / sb_draft_claim / sb_draft_submit / sb_draft_fail / sb_pages / sb_check / sb_spec / sb_wording / sb_project_list` 就会出现。
+1. 把 DeepSeek key 放喺**仓库根目录**嘅 `.sb-llm-key`（一行、唔好加引号）
+2. 或者设环境变量 `SB_LLM_API_KEY` / `SB_LLM_BASE_URL` / `SB_LLM_MODEL`
+3. 双击 `workbench\scripts\start-production.cmd` 启动（脚本会自动读上面两个位置）
 
-### 4.2 保底路径：手动配 MCP（唔用插件也行）
+**唔使装 MCode 插件** —— 插件接单员已弃用（每 30 秒查队列、派子 Agent 那套已归档到 `OLD-FILE/`）。
+
+### 4.2 可选：手动配 MCP（想俾助手/其他 client 调同一套流水线）
 
 编辑 `%USERPROFILE%\.minimax\mcp.json`：
 
@@ -178,14 +178,14 @@ PowerShell（你看到的蓝色窗口就係）同 cmd 语法唔同。以下係 P
         "storybook-studio": {
           "type": "stdio",
           "command": "node",
-          "args": ["C:\\Users\\<你的用户名>\\StorybookStudio\\skills\\storybook-studio\\scripts\\sb.mjs", "serve", "--mcp"],
+          "args": ["D:\\AI\\@project\\StoryBookWB\\skills\\storybook-studio\\scripts\\sb.mjs", "serve", "--mcp"],
           "enabled": true,
           "timeout": 30000
         }
       }
     }
 
-效果：MCP 工具一样可用；写稿自动化改用「助手接单」路径（网页排队 → 你讲一句「接单」→ 助手落盘 → 页面自动刷新）。
+效果：MCP 工具一样可用（`sb_draft_create / sb_draft_jobs / sb_draft_claim / sb_draft_submit / sb_draft_fail / sb_pages / sb_check / sb_spec / sb_wording / sb_project_list`）。
 
 ---
 

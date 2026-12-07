@@ -22,7 +22,7 @@
 |---|---|---|
 | 技能包 | /workspace/.skills/storybook-studio/ | 核心流水线 CLI（唯一事实源 pages.json）+ MCP server |
 | 工作台 | /workspace/output/workbench/ | 网页前端（Vite+React+TS）+ sidecar（零依赖 REST/SSE）+ 适配器 + 启动脚本 |
-| 插件 | /workspace/output/plugin-storybook-studio/ | MCode 插件：写稿接单员（扩展 + MCP 声明 + 诊断脚本） |
+| 插件（已弃用） | /workspace/output/plugin-storybook-studio/ | MCode 插件：写稿接单员。**2026-12-06 起不走这条路**，封装置于 OLD-FILE/（不入库） |
 | 原型 | /workspace/output/prototype/ | **已冻结**（初期界面确认存档） |
 | 交付包 | /workspace/output/*.zip | 技能包 / 工作台 / 插件 / 原型 / 成片 / 讲稿包 |
 | 文档 | /workspace/output/*.md | PRD、开发计划、交接文档、Windows 指引、选项目录 |
@@ -101,11 +101,13 @@
 - **脚本**：scripts/start-production.cmd/.ps1（一键：关旧进程→装依赖→构建→起服务→开浏览器）、scripts/start-workbench.cmd/.ps1、scripts/{verify,smoke,smoke-queue}.mjs
 - **门禁报告**：六类（manifest/story/visual/image/audio/wording），每条带页码，界面有「定位第 N 页 / 去修」
 
-### 2.3 MCode 插件 plugin-storybook-studio
+### 2.3 写稿通道（插件已弃用，改为 sidecar 直连）
 
-- .minimax-plugin/plugin.json + storybook-studio.mcp.json（stdio → sb.mjs serve --mcp，**env 已预填本机队列路径**）+ hooks/{hooks.json,register.tsx,state.ts} + icon.png + 技能副本
-- 扩展逻辑：session.start 起 ctx.clock.every(30s) → 查队列 → 有单就 ctx.agent.spawn() 派子 Agent 写稿 → turn.complete 回报；写 logs/extension.log；防卡死（5 分钟未回执自动解锁）
-- tools/check-queue.mjs：一条命令打印磁盘数据目录 / sidecar 状态与队列 / 插件 MCP 解析到的目录 / 扩展日志末 25 行 / 结论
+- **现行主线**：网页按「写稿」→ sidecar 直接调 LLM（读 `.sb-llm-key` → `SB_LLM_API_KEY`）→ 落盘 `pages.json` → 跑 `check` 门禁 → 页面自动刷新。**不经插件。**
+- **技能包已独立成 `skills/storybook-studio/`**（`sb.mjs` + `scripts/lib/` + `references/` + `scripts/bgm/`），是整条流水线的唯一实作；sidecar `cli-path.mjs` 候选清单会自动发现它（`<repo>/skills/storybook-studio/scripts/sb.mjs`）。
+- **插件封装的去留**：2026-12-06 决定不走插件接单路线 → `plugin-storybook-studio/` 整棵从仓库移除（历史里仍查得到，副本在 `OLD-FILE/`，该目录不入版本库）。
+- 仍可用但非主线：`sb.mjs serve --mcp`（11 个工具，stdio 或 `--http 5179`），供助手/外部 MCP client 调同一套流水线。
+- 原 `tools/check-queue.mjs`（插件接单诊断）随插件一并归档；查技能包路径改用 `workbench/tools/doctor.mjs --where`。
 
 ### 2.4 产出物
 
@@ -123,13 +125,13 @@
 - **Windows 11 + Chrome 154.0.8037.98**（MCode 用 Chrome 扩展 → 本机 Runtime；localhost 页面官方建议用 MCode 内置浏览器）
 - **目录布局**：
   - 工作台：D:\AI\@project\StoryBookWB\workbench\（内含 package.json / vite.config.ts / sidecar\ / scripts\）
-  - 插件：D:\AI\@project\StoryBookWB\plugin-storybook-studio\
+  - 技能包：D:\AI\@project\StoryBookWB\skills\storybook-studio\（插件已弃用，原封装置于 OLD-FILE\plugin-storybook-studio\）
   - 工作台数据目录：D:\AI\@project\StoryBookWB\workbench\.workbench-data\{jobs,projects}
 - **两把自备 key**（云端已存 secret；本地只写在 .sb-llm-key）
   - DeepSeek（deepseek-flash）→ **写稿**（base https://api.deepseek.com/v1）
   - MiniMax（image-01）→ **出图**（https://api.minimax.chat/v1/image_generation）；同 key 亦可做粤语 TTS（/v1/t2a_v2）
 - **平台额度仍未开通**：平台生图返 402（需 ≥100 credits **购买额度**；签到免费额度不可用于生图）→ 出图改用自备 MiniMax key
-- **插件扩展在本机未跑起来**：logs/extension.log 无内容 → MCode 未加载插件 hooks（原因待查：可能需开发者模式 / 本地开发式安装）。**主线改用 .sb-llm-key 路线，不依赖插件。**
+- **插件扩展已弃用**（2026-12-06 决定不走插件路线）：日志/扩展那套（每 30 秒查队列、派子 Agent）连同插件封装一并归档到 `OLD-FILE/`，仓库只留 `skills/storybook-studio/` 技能包。**主线改用 .sb-llm-key 路线，不依赖插件。**
 
 ### 3.2 本地接手后的变化（2026-12-06 19:00–21:40，本地会话修订）
 
@@ -198,6 +200,17 @@ image 4 项阻断（**就是缺 01–04.png，唯一未通项**）。
 - **关键约束**：edge-tts 会 `escape()` 文字 → **SSML 用不了**；且只有 3 个粤语音色、冇情绪参数
   → 「角色固定一把声」同「表情」必须换引擎。
 - **易踩坑**：Azure TTS 同 edge-tts 共用同一批微软音色 → 转 Azure **不会**改善音质。
+
+**⑫ 插件封裝已整棵移除，技能包獨立成 `skills/storybook-studio/`**（2026-12-06 21:50）：
+- 決定：**唔走插件接單路線**。插件擴展（`hooks/register.tsx`）只係為咗「定時查隊列 → 派子 Agent」而存在，
+  而家寫稿由 sidecar 直接調 LLM 完成，冇咗插件嘅存在意義。
+- 做法：技能包 28 個檔複製到 `skills/storybook-studio/`（內容 hash 一致）→ `plugin-storybook-studio/` 38 個檔刪走。
+  插件封裝嘅副本留喺 `OLD-FILE/plugin-storybook-studio/`（該目錄 `.gitignore` 咗，唔入版本庫）。
+- **實測**：sidecar `cli-path.mjs` 候選清單第 3 條 `../skills/storybook-studio/scripts/sb.mjs` 命中；
+  `sb.mjs doctor` 由新位置獨立執行正常（ffmpeg / ffprobe / edge-tts / 背景樂 / 字型全綠）；
+  `workbench/scripts/start-production.cmd` 嘅 `SB_CLI` 已改指新路徑。
+- **注意**：`sb.mjs` 依賴 `scripts/lib/mcp.mjs`（`serve --mcp` 用），所以呢個檔要跟住技能包一齊留低；
+  佢入面 `PLUGIN_ROOT` 喺新結構下解析到**倉庫根**（`skills/storybook-studio/scripts` 向上三層），`sb_log` 寫 `logs/extension.log` 仍然正常。
 
 ---
 

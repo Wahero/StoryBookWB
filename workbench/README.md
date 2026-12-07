@@ -350,14 +350,13 @@ Cantonese_CuteGirl / Cantonese_ProfessionalHost（M、F）。
 
 注意：sb.mjs images 会校验落盘图片的尺寸与比例（与 pages.json 的画幅偏差超过 2% 即判失败）。
 
-## 写稿接单员插件（本机自动接单）
+## 写稿通道（sidecar 直连，不走插件）
 
-工作台的写稿队列可以交给一个 MCode 插件全自动跑：网页点「排队给助手写稿」→ 插件每 30 秒查一次队列 → 派子 Agent 写稿、落盘、跑门禁 → 页面自动刷新。
+网页点「写稿」→ sidecar 直接调 LLM（读 `.sb-llm-key`）→ 落盘 `pages.json` → 跑门禁 → 页面自动刷新。**不经 MCode 插件。**
 
-- 插件包：`plugin-storybook-studio.zip`（含技能包 + MCP server + 扩展）
-- **空闲 0 token**（查队列是插件的本地定时器，不是模型轮询）
-- 安装与自检步骤见插件包的 `README.md`
-- 没装插件时：定时任务接单（已暂停，按需手动）或页面切「平台 API」自备 key 直连
+- 自备 key 直连（现行主线路径）：key 放喺仓库根目录嘅 `.sb-llm-key`，或设环境变量 `SB_LLM_API_KEY` / `SB_LLM_BASE_URL` / `SB_LLM_MODEL`
+- 技能包 CLI：`sb.mjs serve --mcp`（11 个工具，stdio 或 `--http 5179`），供助手/外部 MCP client 调同一套流水线
+- 原本的 MCode 插件接单扩展（每 30 秒查队列、派子 Agent）**已弃用**，封装归档在 `OLD-FILE/`，不入库
 
 ## 平台生图后端（已接好，等额度）
 

@@ -42,10 +42,10 @@ REM Keep CLI dependencies (edge-tts etc.) in one persistent folder, so the
 REM installed edge-tts stays new enough (old ones get 403 from Bing).
 if not defined SB_DEPS set "SB_DEPS=%USERPROFILE%\.cache\storybook-studio"
 
-REM The skill CLI lives in the sibling plugin folder or inside this workbench.
+REM The skill CLI lives in the sibling skills/ folder or inside this workbench.
 REM Point SB_CLI at it so sb.mjs finds the real CLI (not the mock fallback).
 if not defined SB_CLI (
-  if exist "..\plugin-storybook-studio\skills\storybook-studio\scripts\sb.mjs" set "SB_CLI=..\plugin-storybook-studio\skills\storybook-studio\scripts\sb.mjs"
+  if exist "..\skills\storybook-studio\scripts\sb.mjs" set "SB_CLI=..\skills\storybook-studio\scripts\sb.mjs"
   if not defined SB_CLI if exist "skills\storybook-studio\scripts\sb.mjs" set "SB_CLI=skills\storybook-studio\scripts\sb.mjs"
 )
 

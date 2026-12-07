@@ -41,9 +41,9 @@ export function findCli(roots) {
   for (const c of candidates) {
     try { if (fs.existsSync(c)) return c; } catch { /* ignore */ }
   }
-  // 兜底：插件目录里自带技能副本 —— 两种摆法都认
-  //   A) <祖先>/plugin-storybook-studio/skills/<技能>/scripts/sb.mjs   （单个插件目录）
-  //   B) <祖先>/plugins/<插件>/skills/<技能>/scripts/sb.mjs              （插件集合目录）
+  // 兜底：舊插件目錄里自带技能副本 —— 兩種擺法都認（相容用，插件本身已棄用）
+  //   A) <祖先>/plugin-storybook-studio/skills/<技能>/scripts/sb.mjs   （單個插件目錄）
+  //   B) <祖先>/plugins/<插件>/skills/<技能>/scripts/sb.mjs              （插件集合目錄）
   for (const root of roots) {
     let dir = path.resolve(root, '..');
     for (let i = 0; i < 4; i++) {
