@@ -10,6 +10,7 @@ $root = Split-Path -Parent $here
 Set-Location $root
 
 Write-Host '[1/5] 关掉占住 5178 的旧 sidecar...'
+$alreadyRunning = @(Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue).Count -gt 0
 Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue |
   Select-Object -ExpandProperty OwningProcess -Unique |
   ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }
@@ -76,8 +77,21 @@ Write-Host '[4/5] 起绘本工作台...'
 $p = Start-Process -FilePath 'node' -ArgumentList 'sidecar\server.mjs' -WorkingDirectory $root -PassThru -WindowStyle Minimized
 Start-Sleep -Seconds 4
 
-Write-Host '[5/5] 开浏览器...'
-Start-Process 'http://127.0.0.1:5178/'
+# 健康检查：起唔到就直接讲，唔好静咗死
+try {
+  $null = Invoke-WebRequest -Uri 'http://127.0.0.1:5178/health' -UseBasicParsing -TimeoutSec 10
+} catch {
+  Write-Host '[x] sidecar 起唔到（5178 无回应），请看上面的错误'
+  exit 1
+}
+
+# 已经开着就别再开新分页，免得 Edge 分页越堆越多
+if (-not $alreadyRunning) {
+  Write-Host '[5/5] 开浏览器...'
+  Start-Process 'http://127.0.0.1:5178/'
+} else {
+  Write-Host '[5/5] 已开着，跳过开新浏览器分页'
+}
 
 Write-Host ''
 Write-Host '绘本工作台已启动：http://127.0.0.1:5178'

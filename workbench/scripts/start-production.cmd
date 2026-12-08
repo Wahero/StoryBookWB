@@ -12,7 +12,11 @@ cd /d "%~dp0.."
 
 echo.
 echo [1/5] Stop old sidecar on port 5178...
+REM Remember whether it was already up: if so the user already has the page open
+REM in a browser tab, so do NOT open another tab (tabs piled up on every launch).
+set "ALREADY=0"
 for /f "tokens=5" %%p in ('netstat -ano ^| findstr ":5178" ^| findstr "LISTENING"') do (
+  set "ALREADY=1"
   taskkill /PID %%p /F >nul 2>&1
 )
 timeout /t 1 /nobreak >nul
@@ -72,9 +76,20 @@ if not exist "dist\index.html" (
 )
 
 echo [5/5] Start workbench...
-start "Storybook Workbench" cmd /k "node sidecar\server.mjs"
+REM Use cmd /c (NOT /k): the window closes by itself when the sidecar stops, so
+REM repeated launches do not leave orphan console windows behind.
+start "Storybook Workbench" cmd /c "node sidecar\server.mjs"
 timeout /t 5 /nobreak >nul
-start "" "http://127.0.0.1:5178/"
+
+REM Health check: if the sidecar did not come up, say so instead of failing silently.
+curl.exe -s --max-time 10 "http://127.0.0.1:5178/health" >nul 2>&1
+if errorlevel 1 (
+  echo [x] sidecar did not come up on port 5178 - check the window above for the error.
+  pause
+  exit /b 1
+)
+
+if "%ALREADY%"=="0" start "" "http://127.0.0.1:5178/"
 
 echo.
 echo Workbench started: http://127.0.0.1:5178
